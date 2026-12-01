@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biomining Compendium Explorer</title>
+<style>
+/* VOICE: a research brief from a policy institute — calm, exact, every figure kept.
+   IDEA: the five-mineral scorecard a briefer hands across the table; pick a mineral, read its verdict on all seven questions.
+   PICTURE: an import-gap chart, one row per mineral, that doubles as the mineral picker.
+   COLOUR and TYPE: Cornell red #B31B1B on white, warm greys, pale pink fills; Palatino throughout, matching the original deck.
+   LAYOUT: red Cornell band, wordmark header, finding + chart, mineral scorecard, then Q1–Q7 with section links. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#18181a);--ink:light-dark(#303030,#ececec);--muted:light-dark(#4D4F53,#b4b4b8);
+--red:light-dark(#B31B1B,#e2615d);--pink:light-dark(#FCEAEA,#3a2223);--pink2:light-dark(#EF9595,#8c3f3f);
+--grey:light-dark(#F4F4F5,#242427);--rule:light-dark(#DEDEE0,#3a3a3e);--track:light-dark(#E6E6E8,#333337);--warm:light-dark(#7D7364,#a89f91)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;overflow-x:clip}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+.cu{background:#B31B1B;color:#fff;text-align:center;font-size:14px;padding:5px 0;letter-spacing:.02em}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:18px max(5vw,16px);border-bottom:1px solid var(--rule)}
+header.top img{height:48px;width:auto;background:#fff;border-radius:2px}
+header.top p{margin:0;color:var(--muted);font-size:15px;font-style:italic}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+h1{font-size:clamp(30px,4.2vw,48px);line-height:1.08;margin:0 0 14px;text-wrap:balance;font-weight:700}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.12;margin:0 0 10px;text-wrap:balance}
+h3{font-size:21px;margin:26px 0 8px}
+.lead{font-style:italic;font-weight:700;font-size:19px;margin:0 0 18px;max-width:62ch}
+p{max-width:72ch}
+.muted{color:var(--muted)}.small{font-size:14px;color:var(--muted)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;padding:40px 0 28px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.chart{background:var(--grey);padding:20px 22px 14px;border-top:4px solid var(--red)}
+.chart h4{margin:0 0 4px;font-size:17px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:6px 0 12px}
+.legend i{display:inline-block;width:14px;height:12px;margin-right:6px;vertical-align:-1px}
+.mrow{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:12px;align-items:center;width:100%;padding:9px 8px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:3px;min-height:44px}
+.mrow:hover{background:var(--pink)}.mrow[aria-pressed=true]{background:var(--pink);outline:2px solid var(--red)}
+.mrow:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.mrow b{font-size:17px}
+.bar{position:relative;height:24px;background:var(--track)}
+.bar span{position:absolute;left:0;top:0;bottom:0;background:var(--red)}
+.bar em{position:absolute;left:8px;top:2px;font-style:normal;font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap}
+.mrow .rel{font-size:14px;color:var(--muted);text-align:right;white-space:nowrap}
+.card{background:var(--grey);padding:22px 24px;margin:8px 0 34px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.tag{font-size:14px;font-weight:700;padding:2px 10px;border-radius:3px;background:var(--rule)}
+.tag.s{background:var(--red);color:#fff}.tag.m{background:var(--pink);color:var(--red)}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.qgrid div{background:var(--bg);padding:12px 14px;border-left:4px solid var(--rule)}
+.qgrid div.s{border-left-color:var(--red)}.qgrid div.m{border-left-color:var(--pink2)}
+.qgrid b{display:block;font-size:14px;color:var(--red)}
+.qgrid p{margin:2px 0 0;font-size:15.5px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:3px;font-size:15px;min-height:44px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--pink);outline:none}
+section.q{padding:44px 0 16px;border-bottom:1px solid var(--rule)}
+.qn{color:var(--red);font-weight:700;font-size:15px;margin:0 0 4px}
+table{border-collapse:collapse;width:100%;font-size:15.5px;margin:10px 0 18px}
+th{background:var(--pink);text-align:left;padding:8px 10px;font-size:14.5px}
+td{border-bottom:1px solid var(--rule);padding:8px 10px;vertical-align:top}
+td:first-child{font-weight:700;white-space:nowrap}
+.call{background:var(--grey);border-left:6px solid var(--red);padding:14px 18px;margin:14px 0}
+.call p{margin:0}
+.call.p{background:var(--pink);border-left-color:var(--pink2)}
+details{border-top:1px solid var(--rule);padding:4px 0}
+details:last-of-type{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px;list-style-position:outside}
+summary:focus-visible{outline:3px solid var(--red)}
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:8px 0 16px}
+.pipe div{background:var(--grey);padding:12px 14px;font-size:15px}
+.pipe b{display:block;font-size:16px}
+.src{font-size:13.5px;color:var(--muted)}
+.verdict{background:#B31B1B;color:#fff;padding:28px 30px;margin:30px 0}
+.verdict p{margin:0;font-size:20px;max-width:none}
+footer{padding:28px 0 48px}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700;color:var(--muted)}.stack td:empty{display:none}.mrow{grid-template-columns:86px minmax(0,1fr) 64px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="cu">Cornell University</div>
+<header class="top"><img src="assets/cornell-wordmark.png" alt="Cornell University"><p>Compendium of Summer 2026 Biomining Work · Siva Selvam (TPI)</p></header>
+
+<div class="wrap">
+<div class="hero">
+<div>
+<h1>Biomining is real but narrow: only cobalt shows a China-specific gain today</h1>
+<p class="lead">Seven questions, five chip-critical minerals, one answer: partially — for cobalt now and rare earths eventually, and only if investment, U.S. leadership and mineral-specific policy hold together.</p>
+<p>Bioleaching is commercially proven for nickel and cobalt; rare-earth separation is four to five orders of magnitude short of scale; gallium and germanium have no biomining pathway at all. Pick a mineral to see its verdict on every question.</p>
+</div>
+<div class="chart">
+<h4>Even the full pipeline covers at most 10% of any mineral’s import need</h4>
+<div class="legend"><span><i style="background:var(--red)"></i>Max biomining output, % of import need</span><span><i style="background:var(--track)"></i>Remaining gap</span><span>Right: U.S. import reliance (2025)</span></div>
+<div id="picker" role="group" aria-label="Choose a mineral"></div>
+<p class="small">Sources: USGS MCS 2026; MP Materials Q3 2025 10-Q; Talon Metals; DARPA EMBER; REEgen; Argonne/INL DOE CMEI (2026).</p>
+</div>
+</div>
+
+<div class="card" id="panel" aria-live="polite"></div>
+</div>
+
+<nav class="scroll" aria-label="Sections"><div class="wrap" style="display:flex;gap:6px;overflow-x:auto">
+<a href="#q1">Q1 Vulnerability</a><a href="#q2">Q2 Resilience</a><a href="#q3">Q3 Investment</a><a href="#q4">Q4 Export shock</a><a href="#q5">Q5 Mineral tiers</a><a href="#q6">Q6 Goals</a><a href="#q7">Q7 Geopolitics</a></div></nav>
+
+<div class="wrap">
+<section class="q" id="q1">
+<p class="qn">Q1</p>
+<h2>Does scaled biomining meaningfully reduce U.S. vulnerability to Chinese export controls and refining dominance?</h2>
+<p class="lead">A credible medium-term lever for nickel and cobalt, a speculative but funded long-term lever for rare earths, and structurally irrelevant for gallium and germanium. The current pipeline can’t close the import gap for any of the five.</p>
+<details open><summary>The mineral baseline: where the U.S. is exposed</summary>
+<table class="stack"><thead><tr><th>Mineral</th><th>U.S. net import reliance (2025)</th><th>China’s share</th><th>Chip use</th><th>Chinese export control</th></tr></thead><tbody>
+<tr><td>Gallium</td><td>100%</td><td>~99% of primary production</td><td>GaAs/GaN ICs, compound semis, defense electronics</td><td>Yes: ban lifted Nov 2025 for one year only</td></tr>
+<tr><td>Germanium</td><td>&gt;50%</td><td>Leading producer and exporter</td><td>Fiber optics, IR optics, substrates</td><td>Yes: banned Dec 2024; U.S. imports fell 67% in 2025</td></tr>
+<tr><td>Rare earths</td><td>67% (compounds &amp; metals)</td><td>~69% of mine production; 71% of U.S. imports</td><td>Permanent magnets, phosphors, lasers</td><td>Yes: April 2025 heavy-REE controls. U.S. has ore but almost no separation</td></tr>
+<tr><td>Cobalt</td><td>79%</td><td>Leading refiner; DRC controls mining</td><td>Superalloys for chip-fab equipment</td><td>Indirect, through refining</td></tr>
+<tr><td>Nickel</td><td>~100% excl. scrap</td><td>Dominant in refining</td><td>Superalloys, plating</td><td>No direct ban</td></tr></tbody></table>
+<p class="src">Source: USGS Mineral Commodity Summaries 2026 (data for 2025)</p></details>
+<details><summary>How biomining works: three mechanisms, one proven</summary>
+<div class="pipe">
+<div><b>Bioleaching · commercial</b>Microbes such as <i>Acidithiobacillus</i> oxidize sulfide ores, releasing metals into solution. Targets nickel and cobalt. Terrafame (Finland), the only industrial-scale heap-bioleaching mine for Ni/Co, supplies sulfates for ~1 million EVs a year at ~60% lower carbon than conventional production.</div>
+<div><b>Biooxidation · pilot, gold only</b>Microbes oxidize sulfide minerals to expose metals for downstream chemical extraction. Targets cobalt, nickel, copper; limited for chip-critical minerals.</div>
+<div><b>Protein-based separation · experimental</b>Engineered proteins such as lanmodulin (MIT/LLNL) bind and separate REEs without organic solvents; lab and bench only. Cornell’s Barstow Lab is engineering microbes to extract and separate single elements in one system, from ores, coal ash, spent catalysts and e-waste.</div></div>
+<p class="src">Sources: Terrafame; Springer Nature, Biomining in Finland (2022); ACS Central Science, lanmodulin (2021); LLNL S&amp;TR (2024); Barstow Lab</p></details>
+<details><summary>The domestic pipeline: twelve projects, bench to commercial</summary>
+<h3>Nickel and cobalt</h3><div class="pipe">
+<div><b>Eagle Mine · Talon Metals</b>L’Anse, MI · Operational. ~194,000 MT nickel since 2014; mine life to ~2030. Conventional mining with co-product cobalt, not bioleaching. DOE $114.85M (Beulah BMPF) + DOD $20.61M.</div>
+<div><b>Tamarack · Talon Metals</b>Tamarack, MN · Permitting. High-grade Ni-Cu discovery; output TBD. DOD exploration grant $20.61M.</div>
+<div><b>Argonne + Mycocycle</b>Lemont, IL · Pilot. Co, Ni, Li from battery black mass; 14-liter pilot targeting &gt;80% recovery. DOE CMEI $45M+ tranche (2026).</div>
+<div><b>Idaho National Laboratory</b>Idaho Falls, ID · Pilot. Biohydrometallurgy of Co, Ni, Li from mining and e-waste; EC-Leach claims &gt;95% recovery, scaling to commercial. DOE.</div></div>
+<h3>Rare earths</h3><div class="pipe">
+<div><b>Mountain Pass · MP Materials</b>San Bernardino Co., CA · Operational, midstream scaling. 2024 records: 45,455 MT REO concentrate, 1,294 MT NdPr oxide. Q3 2025: 13,254 MT REO, 721 MT NdPr. DOD partnership (Jul 2025).</div>
+<div><b>DARPA EMBER · LLNL / SynBREE</b>Livermore, CA + Univ. of Kentucky · Phase 2. Heavy-REE (Tb, Dy) separation; pilot target ≥700 g REEs/week. $4.6M Phase 2.</div>
+<div><b>DARPA EMBER · Battelle</b>Columbus, OH · Phase 2. Mobile modular separation, pilot scale; no public tonnage.</div>
+<div><b>DARPA EMBER · third team</b>Undisclosed · Phase 2. Methane-oxidizing microbes; pilot scale; no public tonnage.</div>
+<div><b>REEgen (Cornell spinout)</b>Ithaca, NY · Pre-commercial. REEs from spent catalysts, coal ash, e-waste. First sales mid-2026; first commercial unit end-2026; up to $5M/yr at capacity. NSF SBIR II $1.1M; FuzeHub $150K; NYSTAR $200K.</div>
+<div><b>Barstow Lab · Cornell</b>Ithaca, NY · Bench to early pilot. Integrated extraction + single-element separation; foundational science for REEgen. ARPA-E; NSF Global Centers ($2M).</div>
+<div><b>USA Rare Earth</b>Stillwater, OK · Pilot demo. NdPr continuous ion-exchange separation, aimed at commercial scale. DOE CMEI grant.</div></div>
+<h3>Gallium and germanium</h3><div class="pipe"><div><b>Nyrstar · Tennessee</b>Clarksville, TN · Expansion under consideration. Ge/Ga as zinc-smelting by-products; claimed potential for ~80% of U.S. Ge + Ga demand if expanded. No confirmed funding.</div></div>
+<div class="call p"><p><b>Why this isn’t a standard mining list.</b> Most projects use biologically assisted extraction or separation rather than pyrometallurgy or solvent extraction, and can tap e-waste, coal ash and spent catalysts that conventional mining can’t reach.</p></div>
+<div class="call"><p><b>What the pipeline can’t yet answer.</b> No REE, gallium or germanium project runs at a scale that displaces Chinese imports. Mountain Pass still ships much of its concentrate to China. EMBER, REEgen, Barstow and Argonne are pilot or pre-commercial with no public annual tonnage. Eagle Mine is conventional mining. The pipeline is real but insufficient for all five minerals.</p></div>
+<p class="src">Sources: Talon Metals (Dec 18, 2025); MP Materials (Q3 2025); DARPA EMBER; LLNL; REEgen (FuzeHub); Argonne; INL; Barstow Lab; USGS MCS 2026; CSIS</p></details>
+<details><summary>Mineral assessment and where biomining matters most</summary>
+<table class="stack"><thead><tr><th>Mineral</th><th>TRL and evidence</th><th>Can it close the gap?</th><th>Lever · constraint · horizon</th></tr></thead><tbody>
+<tr><td>Nickel</td><td>TRL 8–9: Terrafame 50,000+ MT/yr. Exposure indirect (Indonesia, Chinese-owned ops). Reliance 41% primary.</td><td>Partial: Eagle ~10,000 MT/yr vs ~100,000 MT need</td><td>Moderate · permitting and deployment, not science · 2028–2033</td></tr>
+<tr><td>Cobalt</td><td>TRL 5–6: black-mass biohydromet (Argonne &gt;80% target; INL &gt;95% claimed). DRC supplies 73%.</td><td>No: Eagle ~300 MT/yr vs 14,000 MT imports (~2%)</td><td>Weak–moderate · co-product of nickel; recycling isn’t primary supply · 2030–2035</td></tr>
+<tr><td>Rare earths</td><td>TRL 3–5: <i>G. oxydans</i> bioleaching; EMBER ≥700 g/week target. &gt;95% processing dependency; China 71% of imports (2021–24).</td><td>No: 51,000 MT mined, &lt;1% via biomining</td><td>Weak · separation chemistry and midstream · 2033–2040+</td></tr>
+<tr><td>Gallium</td><td>No pathway: by-product of aluminum and zinc smelting only. No U.S. primary output since 1987. Price ~$380/kg (Jun 2024) → ~$580/kg (2025).</td><td>No: scale by-product recovery (Nyrstar TN, Sheep Creek MT) or stockpile</td><td>None · no ore body of its own · N/A</td></tr>
+<tr><td>Germanium</td><td>No pathway: by-product of zinc and coal. Imports ~24,000 kg (2025). Price $3,150/kg (Jan 2025) → $5,380/kg (Oct 2025).</td><td>No: Red Dog (AK) is conventional; DOE’s $1B targets refining</td><td>None · ppm in zinc ore and coal ash · N/A</td></tr></tbody></table>
+<p class="src">Sources: USGS MCS 2026; MP Materials 10-Q; Talon Metals Jan 2026; DARPA EMBER; REEgen; Argonne/INL DOE CMEI (2026)</p></details>
+</section>
+
+<section class="q" id="q2">
+<p class="qn">Q2</p>
+<h2>How much resilience does a given level of biomining capacity buy?</h2>
+<p class="lead">Very little, concentrated in one mineral: cobalt gains about 4 percentage points, well short of any threshold. The rest fail for four different reasons.</p>
+<div class="call"><p><b>Resilience gain = domestic biomining output ÷ U.S. apparent consumption, capped at the binding constraint</b> — extraction for nickel and cobalt; processing and separation for REEs, gallium and germanium. Output past the cap buys nothing until the cap moves.</p></div>
+<details><summary>Assumptions and the three scenarios</summary>
+<p><b>Assumptions:</b> grade parity (weakest for REEs, where element purity matters); no time-to-scale; cost excluded; consumption fixed, ignoring AI-driven growth in Ga/Ge demand.</p>
+<table class="stack"><thead><tr><th>Scenario</th><th>What it assumes</th><th>Result</th></tr></thead><tbody>
+<tr><td>Current</td><td>Projects at their disclosed stage; no commercial Ni/Co bioleaching; REEs at pilot. Excludes Eagle Mine (conventional).</td><td>~0 for all five</td></tr>
+<tr><td>Moderate</td><td>Pilots reach next milestone; no new facilities or permitting.</td><td>No measurable change for any mineral</td></tr>
+<tr><td>Aggressive</td><td>One Terrafame-sized U.S. facility: ~30,000 MT Ni + ~600 MT Co a year. REE separation ×100 past SynBREE’s 14 g/week Phase 3 target (still &lt;100 kg/yr).</td><td>Only Ni and Co respond; REEs 4–5 orders short; Ga/Ge zero everywhere</td></tr></tbody></table>
+<p class="src">Sources: USGS OFR 2025-1047; Nassar &amp; Fortier (2021); Terrafame; Roberto &amp; Schippers (2022); SynBREE statement of work</p></details>
+<details><summary>Output share vs. China-specific gain, and thresholds</summary>
+<table class="stack"><thead><tr><th>Mineral</th><th>Output share (aggressive)</th><th>Exposure channel</th><th>China-specific gain</th><th>Exposure before → after</th></tr></thead><tbody>
+<tr><td>Nickel</td><td>30%</td><td>Not China-concentrated</td><td>Near 0%</td><td>Low → unchanged (n/a)</td></tr>
+<tr><td>Cobalt</td><td>4%</td><td>Chinese refining, 91%</td><td>~4%</td><td>~91% → ~87%; doesn’t cross 50%</td></tr>
+<tr><td>Rare earths</td><td>0%</td><td>China 56–69%</td><td>0%</td><td>Unchanged</td></tr>
+<tr><td>Gallium</td><td>0%</td><td>China 99%</td><td>0%</td><td>Unchanged</td></tr>
+<tr><td>Germanium</td><td>0%</td><td>China leading producer</td><td>0%</td><td>Unchanged</td></tr></tbody></table>
+<p>Nickel’s 30% is a mirage for China resilience: displacing Canadian, Norwegian or Australian imports does nothing. Cobalt is the one near one-to-one case, because refined sulfate bypasses the refining chokepoint. <b>No mineral crosses a threshold under any scenario.</b></p></details>
+<div class="call p"><p><b>Finding.</b> Cobalt: real, modest. Nickel: illusory. Rare earths: negligible. Gallium and germanium: no pathway. This narrow return profile feeds Q3.</p></div>
+</section>
+
+<section class="q" id="q3">
+<p class="qn">Q3</p>
+<h2>Would additional investment materially improve supply-chain resilience?</h2>
+<p class="lead">Prioritize by mineral, not in aggregate: cobalt now, rare earths as a funded long bet, alternatives for the rest.</p>
+<details><summary>The marginal question and the finite purse</summary>
+<p><b>Exposure:</b> 15 critical minerals had zero net U.S. supply in 2024, including Ga and Ge (USGS). China produced 98% of low-purity gallium in 2024 (germanium 68%, antimony 48%), and on Dec 3, 2024 halted Ga, Ge and Sb exports to the U.S. (CSIS).</p>
+<p><b>Purse:</b> CHIPS and Science Act: $52.7B ($39B manufacturing + $13B R&amp;D/workforce). DOE minerals processing: $355M and $69M opportunities. Biomining: one LLNL EMBER Phase 2 award, $4.6M.</p></details>
+<details><summary>What else a resilience dollar can buy</summary>
+<table class="stack"><thead><tr><th>Strategy</th><th>Resilience per $</th><th>Cost and scale</th><th>Timeline</th><th>Best fit</th></tr></thead><tbody>
+<tr><td>Allied sourcing</td><td>High for REEs; moderate Ge/Ga</td><td>$8.5B U.S.–Australia pipeline (Oct 20, 2025; each ≥$1B, &gt;$3B near-term); Teck supplies 25% of U.S. Ge imports</td><td>0–3 yrs; ~16 yrs for new mines (~29 in U.S.)</td><td>REEs; Ge/Ga partial</td></tr>
+<tr><td>Stockpiles</td><td>High as buffer; ~zero for independence</td><td>FY23 NDAA authorized $1.0B, $93.5M appropriated; Ge ~$15–25M/yr (≈8–12 MT)</td><td>Immediate once stocked</td><td>Ga, Ge</td></tr>
+<tr><td>Substitution</td><td>Low / uncertain</td><td>Mostly R&amp;D; hard to quantify</td><td>Long requalification</td><td>REE magnets (partial)</td></tr>
+<tr><td>Recycling</td><td>Low today: REE recycling ≈1%</td><td>90–98% recovery possible, often uneconomic</td><td>Medium</td><td>REEs from magnets, e-waste</td></tr>
+<tr><td>Biomining</td><td>Strong only for Ni/Co</td><td>Pilot-stage</td><td>2028–2040+</td><td>Ni/Co moderate; REE weak; Ga/Ge none</td></tr></tbody></table></details>
+<details><summary>Marginal returns, and the case for and against</summary>
+<p>Cobalt goes 0% → 0% → ~4% across current, moderate and aggressive; everything else stays flat. This isn’t diminishing returns: biomining is flat because it’s too early (REEs), solves the wrong problem (nickel) or has no pathway (Ga/Ge). The first increment buys nothing.</p>
+<p><b>For:</b> the only lever that is both domestic and chokepoint-bypassing (cobalt); proven Ni/Co science (TRL 8–9, ~60% lower carbon); dual-use synthetic-biology platform value; feedstocks nothing else reaches.</p>
+<p><b>Against:</b> speed (2028–2040+); breadth (only cobalt, 91% → 87%); REE readiness (4–5 orders short); cost per unit of near-term resilience (~zero for four of five).</p>
+<p class="src">Sources: CSIS; White House; CNBC; CRS; Bipartisan Policy Center; USITC; Springer; S&amp;P Global</p></details>
+</section>
+
+<section class="q" id="q4">
+<p class="qn">Q4</p>
+<h2>If China imposed export restrictions tomorrow, how would outcomes differ?</h2>
+<p class="lead">A full, multi-quarter ban against three levels of pre-built capacity. Biomining eases cobalt modestly at the large-scale level and removes the risk for none.</p>
+<table class="stack"><thead><tr><th>Mineral</th><th>World A · none</th><th>World B · modest</th><th>World C · large-scale</th><th>Residual risk</th></tr></thead><tbody>
+<tr><td>Gallium</td><td>Severe</td><td>No change</td><td>No buffer</td><td>Full exposure</td></tr>
+<tr><td>Germanium</td><td>Severe</td><td>No change</td><td>No buffer</td><td>Full exposure</td></tr>
+<tr><td>Heavy REEs</td><td>Deep at processing</td><td>Negligible</td><td>Negligible</td><td>Processing stays deep</td></tr>
+<tr><td>Cobalt</td><td>Moderate</td><td>Marginal at most</td><td>Real but small: sulfate bypasses refining; recovery shortens</td><td>High exposure, lowered</td></tr>
+<tr><td>Nickel</td><td>Shallow</td><td>No meaningful change</td><td>No China-relevant effect</td><td>Shallow</td></tr></tbody></table>
+<p>In World A, stockpiles cushion the opening phase and deplete; allied and conventional supply have long lead times. World B matches A because no constraint is crossed. World C is the ceiling: no threshold crossed, coercive leverage neutralized for none.</p>
+</section>
+
+<section class="q" id="q5">
+<p class="qn">Q5</p>
+<h2>Where does even a little domestic production matter?</h2>
+<p class="lead">China’s leverage tracks refining and separation more than mining, so the five split into three tiers.</p>
+<table class="stack"><thead><tr><th>Tier</th><th>Minerals</th><th>Why</th><th>Policy</th></tr></thead><tbody>
+<tr><td>1 · Decisive</td><td>Cobalt, nickel</td><td>Battery-grade sulfate in one domestic step. Cobalt bypasses ~90% Chinese refining (~600 MT vs 14,000 MT need, ~4%); nickel’s chokepoint is Indonesian extraction (~30,000 vs 100,000 MT, ~30%)</td><td>Fund deployment and permitting now; aim cobalt at the refining chokepoint</td></tr>
+<tr><td>2 · Partial</td><td>Rare earths, graphite</td><td>REE bio-separation best is 88 mol% vs 99.99–99.999% required (1–3 nines short); fronts: Gazel, Barstow/REEgen, EMBER/SynBREE (~14 g/week). Graphite faces a ~90% Chinese anode share</td><td>Sustain as long bets; lean on allies and recycling</td></tr>
+<tr><td>3 · No route</td><td>Gallium, germanium</td><td>No concentrated ore body; recovery gated by host-metal throughput (no U.S. primary Ga since 1987; Red Dog zinc mostly exported)</td><td>By-product recovery, stockpiles, allied sourcing</td></tr></tbody></table>
+<p class="src">Sources: USGS MCS 2024/2026; USITC; Our World in Data; World Bank; CSIS</p>
+</section>
+
+<section class="q" id="q6">
+<p class="qn">Q6</p>
+<h2>Which goal is biomining meant to serve?</h2>
+<p class="lead">The goal decides the answer.</p>
+<table class="stack"><thead><tr><th>Goal</th><th>Success</th><th>Fastest instrument</th><th>Biomining’s role</th></tr></thead><tbody>
+<tr><td>Import dependence</td><td>Lower, sustained China share</td><td>New domestic volume</td><td>Slow: 10% Ni, 2% Co, 1% REE, 0 Ga/Ge. Terrafame makes ~150,000 t Ni sulfate and ~5,000 t Co sulfate; no U.S. match</td></tr>
+<tr><td>Disruption and recovery</td><td>Shallower shocks, faster return</td><td>Stockpiles (weeks), allied licenses (months)</td><td>Negligible unless built first. In 2023, allies’ gallium resumed in 2–3 months; Nyrstar’s Ga/Ge plan stalled; Project Vault (Feb 2026: $10B Ex-Im + ~$2B private)</td></tr>
+<tr><td>Coercive leverage</td><td>A credible alternative</td><td>Large visible projects</td><td>Too small. DoD’s MP Materials deal (Jul 2025: 15%, $400M + $350M option, $150M loan) drew Chinese entity listings</td></tr></tbody></table>
+</section>
+
+<section class="q" id="q7">
+<p class="qn">Q7</p>
+<h2>Can a new technology change the geopolitics of concentrated supply?</h2>
+<p class="lead">Precedents say yes: Haber-Bosch (Chilean nitrate 50% → 0%, 1913–18), synthetic rubber (99.6% → 15%, 1940–43; GR-S 3,721 → 756,042 tons), fracking (net oil imports 60% → under 3%, 2008–19).</p>
+<p>Biomining activates Channel 2 (unlocks uneconomic sources: black mass, coal ash, e-waste) most strongly, Channel 3 (shifts value to processing) partially for cobalt and REEs, and Channel 1 (reduces uniqueness) only through waste streams. The solar precedent is the risk: invented at Bell Labs in 1954, &gt;80% Chinese by 2024. China already runs industrial bioleaching at Zijinshan and Mianhuakeng; the U.S. leads research but has no commercial Ni/Co facility.</p>
+<table class="stack"><thead><tr><th>Condition</th><th>To clear the bar</th><th>Where things stand</th></tr></thead><tbody>
+<tr><td>Investment</td><td>Aggressive scenario sustained 2028–2041+</td><td>Not yet met: still moderate</td></tr>
+<tr><td>Leadership</td><td>Turn the research lead into operating capacity</td><td>Narrow, at risk</td></tr>
+<tr><td>Policy</td><td>By mineral and goal: cobalt now, REEs long bet</td><td>Emerging: no stated cobalt priority</td></tr></tbody></table>
+<div class="verdict"><p><b>Final verdict.</b> Partially: for cobalt now and rare earths eventually, and only as far as investment, leadership and policy are sustained together.</p></div>
+</section>
+<footer class="small">Adapted from the Compendium of Summer 2026 Biomining Work by Siva Selvam (TPI). Figures as reported in the compendium; sources listed with each section.</footer>
+</div>
+
+<script>
+{
+const M=[
+{id:'ni',n:'Nickel',cov:10,rel:'41%',lev:'Moderate · 2028–2033',tier:'Tier 1',v:'Deprioritize for China resilience',k:'w',
+ q:[['s','Partial: proven bioleaching; Eagle ~10,000 MT/yr vs ~100,000 MT need. Gap is permitting, not science.'],['w','Illusory: 30% output share, ~0 China-specific gain.'],['w','Deprioritize: high output but exposure was never Chinese.'],['w','Shock stays shallow; no China-relevant improvement.'],['s','Tier 1, but the gain is import diversity (Indonesian chokepoint).'],['m','Import dependence: ~41% → high 30s.'],['w','Lands off the Chinese chokepoint entirely.']]},
+{id:'co',n:'Cobalt',cov:2,rel:'79%',lev:'Weak–moderate · 2030–2035',tier:'Tier 1',v:'Prioritize biomining',k:'s',
+ q:[['m','No today: Eagle ~300 MT/yr vs 14,000 MT imports (~2%); black-mass biohydromet TRL 5–6.'],['s','Real, modest: ~4 pp; refining exposure ~91% → ~87%.'],['s','Prioritize: the only mineral where marginal dollars are justified now.'],['s','Modest cut in depth and recovery time at large scale; stays in high exposure.'],['s','Tier 1: sulfate bypasses ~90% Chinese refining, near one-for-one per ton.'],['m','Import dependence: ~79% → high 70s.'],['s','Channel 3 partial fit: the project’s only real China-specific gain.']]},
+{id:'ree',n:'Rare earths',cov:1,rel:'67%',lev:'Weak · 2033–2040+',tier:'Tier 2',v:'Fund as a long bet',k:'m',
+ q:[['w','No: 51,000 MT mined, <1% via biomining; TRL 3–5; Mountain Pass ships to China.'],['w','Negligible: pathway 4–5 orders of magnitude too small.'],['m','Long bet: real pathway; allies and recycling carry the near term.'],['w','Deep processing disruption, negligible improvement.'],['m','Tier 2: 88 mol% vs 99.99–99.999% required.'],['w','Import dependence: ~1% covered.'],['m','Channel 3 target, but TRL 3–5; Channel 1 via waste streams.']]},
+{id:'ge',n:'Germanium',cov:0,rel:'>50%',lev:'None · N/A',tier:'Tier 3',v:'Alternatives only',k:'w',
+ q:[['w','No pathway: zinc/coal by-product; $3,150 → $5,380/kg in 2025.'],['w','No pathway; 0% in every scenario.'],['w','Alternatives only: stockpiles, allied supply, by-product recovery.'],['w','Severe; full exposure at every capacity level.'],['w','Tier 3: ppm in zinc ore and coal ash.'],['w','Import dependence: no movement.'],['w','Channel 1 closed: no deposit to redistribute.']]},
+{id:'ga',n:'Gallium',cov:0,rel:'100%',lev:'None · N/A',tier:'Tier 3',v:'Alternatives only',k:'w',
+ q:[['w','No pathway: alumina/zinc by-product; no U.S. primary since 1987; ~$380 → ~$580/kg.'],['w','No pathway; 0% in every scenario.'],['w','Alternatives only: stockpiles, Canada, by-product recovery.'],['w','Severe; full exposure at every capacity level.'],['w','Tier 3: no ore body of its own.'],['w','Import dependence: no movement.'],['w','Channel 1 closed: no deposit to redistribute.']]}];
+const Q=['Q1 · Vulnerability','Q2 · Resilience bought','Q3 · More investment','Q4 · Export shock','Q5 · Tier','Q6 · Import goal','Q7 · Disruption channel'];
+const picker=document.getElementById('picker'),panel=document.getElementById('panel');
+const tagCls={s:'s',m:'m',w:''};
+picker.innerHTML=M.map(m=>`<button class="mrow" data-id="${m.id}" aria-pressed="false"><b>${m.n}</b><span class="bar"><span style="width:${Math.max(m.cov,m.cov?1:0)}%"></span><em style="left:calc(${m.cov}% + 8px)">${m.cov?m.cov+'%':'0% · no pathway'}</em></span><span class="rel">${m.rel} reliant</span></button>`).join('');
+function show(id){
+ const m=M.find(x=>x.id===id)||M[1];
+ for(const b of picker.querySelectorAll('.mrow'))b.setAttribute('aria-pressed',b.dataset.id===m.id);
+ panel.innerHTML=`<h2>${m.n}: ${m.v.toLowerCase()}</h2><div class="tags"><span class="tag ${tagCls[m.k]}">${m.v}</span><span class="tag">Lever: ${m.lev}</span><span class="tag">${m.tier}</span><span class="tag">Import reliance ${m.rel}</span></div><div class="qgrid">${m.q.map((x,i)=>`<div class="${x[0]==='w'?'':x[0]}"><b>${Q[i]}</b><p>${x[1].replace(/</g,'&lt;')}</p></div>`).join('')}</div>`;
+ try{localStorage.setItem('bm-mineral',m.id)}catch(e){}
+}
+picker.addEventListener('click',e=>{const b=e.target.closest('.mrow');if(b)show(b.dataset.id)});
+let start='co';try{start=localStorage.getItem('bm-mineral')||'co'}catch(e){}
+show(start);
+}
+</script>
+</body>
+</html>
